@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dawn</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="font-serif">
+  <div id="dawnSky" class="dawn-sky" aria-hidden="true"></div>
+  <div id="windowBreathHalo" class="window-breath-halo" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand-area">
+      <span class="brand">Dawn</span>
+      <span id="charCounter" class="char-counter" aria-hidden="true"></span>
+    </div>
+    <div class="status-area">
+      <span id="saveStatus" class="save-status" aria-live="polite">待機中</span>
+      <button id="promptBtn" type="button" class="minimal-btn" title="書き始めのきっかけ・今の気分 (Alt+P)">きっかけ</button>
+      <button id="muteToggleBtn" type="button" class="minimal-btn" title="音のオン・オフ (Alt+M)">音 ON</button>
+      <button id="settingsBtn" type="button" class="minimal-btn" title="設定 (Alt+S)">設定</button>
+      <button id="completeBtn" type="button" class="finish-btn" title="今日の記録を完了 (Ctrl+Enter)">今日はここまで</button>
+    </div>
+  </header>
+
+  <div id="errorBanner" class="error-banner hidden" role="alert">
+    <span id="errorMessage"></span>
+    <div class="error-actions">
+      <button id="retryBtn" type="button" class="small-btn">再試行</button>
+      <button id="copyBackupBtn" type="button" class="small-btn">本文をコピー退避</button>
+    </div>
+  </div>
+
+  <!-- 再開選択ビュー -->
+  <section id="resumeView" class="center-panel hidden">
+    <h1>未完了の記録があります</h1>
+    <p id="resumeAnchorNote" class="muted anchor-note hidden"></p>
+    <p class="muted">続きから書くか、新しく書き始められます（前の下書きは消えません）。</p>
+    <ul id="draftList" class="draft-list"></ul>
+    <div class="panel-actions">
+      <button id="startNewBtn" type="button" class="primary-btn">新しく書く</button>
+    </div>
+  </section>
+
+  <!-- 筆記ビュー（上部は朝焼け全面ビュー、下部は輪郭のない極淡ラジアル陰影上に直接筆記） -->
+  <main id="editorView" class="editor-shell">
+    <section id="writingSurface" class="writing-surface">
+      <div id="promptHint" class="prompt-hint hidden">
+        <span id="promptHintText"></span>
+        <div class="prompt-hint-actions">
+          <button id="promptNextInlineBtn" type="button" class="mini-btn">別の例</button>
+          <button id="promptCloseInlineBtn" type="button" class="mini-btn">閉じる</button>
+        </div>
+      </div>
+      <div class="breath-rim" aria-hidden="true"></div>
+      <div id="restrictedContainer" class="writing-column">
+        <div id="pastParagraphs" class="past-paragraphs" aria-label="確定済みの段落"></div>
+        <div class="current-input-wrap">
+          <textarea
+            id="currentInput"
+            class="current-input"
+            rows="4"
+            placeholder="窓の外の朝焼けを眺めながら、ここに自由に書いてください"
+            spellcheck="false"
+          ></textarea>
+          <div class="cycle-seed-row">
+            <button id="cycleSeedBtn" type="button" class="cycle-seed-btn" title="別の書き始め例へ切替 (Tab)">↻ 別のきっかけ</button>
+          </div>
+        </div>
+      </div>
+      <div id="freeContainer" class="writing-column hidden">
+        <div class="current-input-wrap">
+          <textarea
+            id="fullEditor"
+            class="full-editor"
+            placeholder="全文編集モード（前の段落も編集できます）"
+            spellcheck="false"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 完了ビュー（油絵の画布とアンティーク額装の世界観に溶け込む3択ミニマル） -->
+  <section id="completedView" class="center-panel completed-panel hidden">
+    <h1>今朝の記録を保存しました</h1>
+    <div class="completed-brush-rule" aria-hidden="true"></div>
+    <p id="reflectionMirror" class="reflection-mirror"></p>
+    <div class="completed-primary-actions">
+      <a id="exportLink" class="completed-btn completed-btn-primary" download>.md で書き出す</a>
+      <button id="newAfterCompleteBtn" type="button" class="completed-btn completed-btn-secondary">新しく書く</button>
+      <button id="shutdownBtn" type="button" class="completed-btn completed-btn-quiet">Dawn を終了</button>
+    </div>
+  </section>
+
+  <!-- 終了ビュー -->
+  <section id="shutdownView" class="center-panel hidden">
+    <h1>Dawn を終了しました</h1>
+    <p class="muted">記録はすべて安全に保存されています。よい一日をお過ごしください。</p>
+    <p id="shutdownHint" class="muted"></p>
+    <div class="panel-actions">
+      <button id="closeTabBtn" type="button" class="primary-btn">このタブを閉じる</button>
+    </div>
+  </section>
+
+  <!-- 設定ドロワー（基本5項目＋詳細設定折りたたみ） -->
+  <aside id="settingsDrawer" class="settings-drawer hidden" aria-label="設定">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h2>設定</h2>
+        <button id="closeSettingsBtn" type="button" class="ghost-btn">閉じる</button>
+      </div>
+
+      <label class="setting-row">
+        <span>前の段落を固定して書き進める</span>
+        <input id="optRestriction" type="checkbox">
+      </label>
+
+      <div class="settings-section-label">文字</div>
+      <label class="setting-row">
+        <span>字体</span>
+        <select id="optFont">
+          <option value="serif">明朝体</option>
+          <option value="handwriting">手書き風（教科書体）</option>
+          <option value="rounded">やわらか丸文字</option>
+          <option value="sans">ゴシック体</option>
+        </select>
+      </label>
+      <label class="setting-row">
+        <span>文字サイズ（<span id="optSizeLabel">20</span>px）</span>
+        <input id="optSize" type="range" min="16" max="28" step="1" value="20">
+      </label>
+      <label class="setting-row">
+        <span>文章の横幅（<span id="optTextWidthLabel">44</span>%）</span>
+        <input id="optTextWidth" type="range" min="36" max="68" step="2" value="44">
+      </label>
+
+      <div class="settings-section-label">音</div>
+      <label class="setting-row">
+        <span>打鍵音・段落音</span>
+        <input id="optSound" type="checkbox">
+      </label>
+      <label class="setting-row">
+        <span>音の鳴らし方</span>
+        <select id="optSoundPlayMode">
+          <option value="melody">メロディ自動演奏</option>
+          <option value="keyboard_scale">鍵盤タッチ（キー別音階）</option>
+        </select>
+      </label>
+      <label class="setting-row">
+        <span>音色</span>
+        <select id="optSoundPattern">
+          <option value="dawn_piano">フェルトピアノ</option>
+          <option value="harp_arpeggio">朝霧ハープ</option>
+          <option value="music_box">窓辺のチェレスタ</option>
+          <option value="ambient_marimba">温かなマリンバ</option>
+        </select>
+      </label>
+      <label class="setting-row">
+        <span>曲調</span>
+        <select id="optMusicMood">
+          <option value="morning_hymn">静かな朝の賛歌</option>
+          <option value="misty_nocturne">霧のノクターン</option>
+          <option value="japanese_dawn">和の暁</option>
+          <option value="minimal_flow">ミニマルの調べ</option>
+        </select>
+      </label>
+      <label class="setting-row">
+        <span>音量（<span id="optVolumeLabel">55</span>%）</span>
+        <input id="optVolume" type="range" min="0" max="100" step="5" value="55">
+      </label>
+      <div class="setting-row">
+        <span>音の確認</span>
+        <div class="sound-test-btns">
+          <button id="testTypeSoundBtn" type="button" class="small-btn">ピアノ単音</button>
+          <button id="testDropSoundBtn" type="button" class="small-btn">段落和音</button>
+        </div>
+      </div>
+
+      <div class="settings-section-label">自然の音</div>
+      <label class="setting-row">
+        <span>朝鳥のさえずり</span>
+        <input id="optBird" type="checkbox">
+      </label>
+      <label class="setting-row">
+        <span>湖畔のさざ波</span>
+        <input id="optAmbient" type="checkbox">
+      </label>
+
+      <div class="settings-section-label">明るさ</div>
+      <label class="setting-row">
+        <span>画面の明るさ（<span id="optBrightnessLabel">100</span>%）</span>
+        <input id="optBrightness" type="range" min="70" max="115" step="5" value="100">
+      </label>
+
+      <details class="settings-advanced">
+        <summary>詳細設定</summary>
+        <div class="settings-advanced-body">
+          <label class="setting-row">
+            <span>執筆中に上のバーを隠す</span>
+            <input id="optAutoHideUi" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>文字数を隠す</span>
+            <input id="optHideCharCount" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>筆が止まったときのそっと補助</span>
+            <input id="optAdaptivePrompt" type="checkbox">
+          </label>
+          <label class="setting-row habit-row">
+            <span>朝の習慣アンカー（任意）</span>
+            <input id="optHabitAnchor" type="text" class="habit-input" maxlength="60" placeholder="例：コーヒーを淹れたあと">
+          </label>
+          <label class="setting-row">
+            <span>時間帯に合わせた光の調整</span>
+            <input id="optCircadian" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>過去段落のフェード</span>
+            <input id="optFade" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>動きを軽減</span>
+            <input id="optReducedMotion" type="checkbox">
+          </label>
+        </div>
+      </details>
+
+      <div class="settings-footer">
+        <div class="settings-shortcuts">Tab 切替 / Ctrl+Enter 完了 / Alt+T 話題つなぎ / Alt+M 消音 / Alt+P きっかけ / Esc 閉じる</div>
+        <button id="shutdownFromSettingsBtn" type="button" class="ghost-btn danger-text">Dawn を終了</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- きっかけドロワー（今の気分 / 自由な連想 / 深く考える / ★ お気に入り） -->
+  <aside id="promptDrawer" class="settings-drawer hidden" aria-label="書き始めのきっかけ">
+    <div class="settings-card prompt-card">
+      <div class="settings-header">
+        <h2>書き始めのきっかけ</h2>
+        <button id="closePromptBtn" type="button" class="ghost-btn">閉じる</button>
+      </div>
+      <button id="lastClosingBtn" type="button" class="last-closing-btn hidden"></button>
+      <div class="prompt-tabs">
+        <button id="entryAffectBtn" type="button" class="small-btn">気分</button>
+        <button id="entryFreeBtn" type="button" class="small-btn active">連想</button>
+        <button id="entryDeepBtn" type="button" class="small-btn">深く考える</button>
+        <button id="entryFavBtn" type="button" class="small-btn">★お気に入り</button>
+      </div>
+
+      <!-- 今の気分タブ（2段階・高解像度感情ラベリング） -->
+      <div id="promptAffectPane" class="prompt-affect-pane hidden">
+        <p class="muted affect-desc">近い言葉をひとつ選ぶだけで、心のざわつきが少し静まります（任意・本文には混ざりません）。</p>
+        <div id="affectGroupList" class="affect-group-list"></div>
+        <div class="affect-subbox">
+          <div class="affect-sublabel">近い言葉をひとつ選ぶ</div>
+          <div id="affectGrid" class="affect-grid affect-subgrid"></div>
+        </div>
+        <button id="defusionBtn" type="button" class="last-closing-btn">思考と少し距離をとって書く</button>
+        <div class="affect-pane-footer">
+          <button id="clearAffectBtn" type="button" class="minimal-btn">選択を外す</button>
+        </div>
+      </div>
+
+      <!-- 自由な連想 / 深く考える / お気に入りパネル -->
+      <div id="promptCatalogPane" class="prompt-catalog-pane">
+        <div id="promptCatList" class="prompt-cat-list"></div>
+        <div id="promptPreviewBox" class="prompt-preview-box">
+          <p id="promptPreviewText" class="prompt-preview-text">カテゴリを選ぶと、書き始めのヒントが1つ表示されます（本文には自動挿入されません）。</p>
+          <div class="prompt-preview-actions">
+            <button id="promptFavToggleBtn" type="button" class="small-btn" title="お気に入り登録">☆</button>
+            <button id="promptShuffleBtn" type="button" class="small-btn">別の例を見る</button>
+            <button id="promptApplyBtn" type="button" class="primary-btn">画面に表示する</button>
+          </div>
+        </div>
+        <div id="customPromptBox" class="custom-prompt-box hidden">
+          <div class="custom-prompt-row">
+            <input id="customPromptInput" type="text" class="custom-prompt-input" maxlength="80" placeholder="自分だけのきっかけを1行追加…">
+            <button id="customPromptAddBtn" type="button" class="small-btn">追加</button>
+          </div>
+          <ul id="customPromptList" class="custom-prompt-list"></ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/prompts-data.js"></script>
+  <script src="/audio.js"></script>
+  <script src="/dawn-visuals.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

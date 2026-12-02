@@ -1,0 +1,15 @@
+Dawn Audio Assets — Public Domain / CC0 Attribution Record
+
+All bundled natural field recordings in this directory were sourced from Wikimedia Commons under verified Public Domain (PD / CC0) dedication and locally mastered (gentle analog-style tone shaping, smooth envelope fading, and seamless equal-power looping) for offline playback in Dawn:
+
+1. lake-ripples.wav
+   Source: https://commons.wikimedia.org/wiki/File:Waves.ogg (Lake Ontario shore lapping)
+   License: Public Domain
+
+2. bird-1.wav, bird-2.wav, bird-3.wav, bird-4.wav
+   Source: https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg (Common Blackbird / Eurasian Blackbird morning song phrases)
+   License: Public Domain
+
+3. fish-splash.wav
+   Source: https://commons.wikimedia.org/wiki/File:Bathtub_water_splashes.ogg
+   License: Public Domain

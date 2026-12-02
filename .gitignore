@@ -1,0 +1,26 @@
+# ビルド生成物
+target/
+build/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# AI実行記録・一時ファイル・ログ
+.ai/
+*.log
+.tmp/
+tmp/
+
+# 実日記・ローカルデータ（絶対にコミットしない）
+DawnData/
+drafts/
+journals/
+recovery/
+settings/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
