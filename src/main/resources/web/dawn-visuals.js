@@ -3318,7 +3318,13 @@
     const shadowWide = Math.min(0.92, 0.54 + pal.p * 0.22 + sunBoost * 0.16).toFixed(3);
     const shadowSunHalo = (sunBoost * 0.68).toFixed(3);
 
+    // 朝焼けの中盤から直近の確定段落だけを補う。古い段落のフェードは変えない。
+    const sunriseLift = clamp01((pal.p - 0.25) / 0.30);
+    const brightnessLift = clamp01((pal.br - 0.70) / 0.30);
+    const latestPastOpacity = (0.70 + 0.12 * sunriseLift * brightnessLift).toFixed(3);
+
     const root = document.documentElement.style;
+    root.setProperty("--latest-past-opacity", latestPastOpacity);
     root.setProperty("--bg", toCssRgb(effectiveCardBg));
     root.setProperty("--card-bg", toCssRgba(pal.card, cardAlpha));
     root.setProperty("--sun-contrast-boost", sunBoost.toFixed(3));

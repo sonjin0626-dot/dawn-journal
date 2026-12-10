@@ -889,7 +889,7 @@ body.reduced-motion .past-para {
 }
 
 .past-para.fade-1 {
-  opacity: 0.70;
+  opacity: var(--latest-past-opacity, 0.70);
 }
 
 .past-para.fade-2 {
